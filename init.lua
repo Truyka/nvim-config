@@ -471,3 +471,241 @@ vim.api.nvim_create_autocmd('BufEnter', {
 		vim.lsp.enable('dartls')
 	end
 })
+
+--[==[
+require('lazy').setup({
+	{
+	  "folke/tokyonight.nvim",
+	  lazy = false,
+	  priority = 1000,
+		config = function ()
+			vim.cmd.colorscheme = "tokyonight-night"
+		end
+	},
+	{
+	  "shellRaining/hlchunk.nvim",
+	  event = { "BufReadPre", "BufNewFile" },
+	  config = function()
+	    require("hlchunk").setup({
+				indent = {
+					enable = true
+				},
+				chunk = {
+					enable = false,
+					delay = 0,
+				  chars = {
+				    horizontal_line = "─",
+				    vertical_line = "│",
+				    left_top = "┌",
+				    left_bottom = "└",
+				    right_arrow = "─",
+				  },
+				  style = "#00ffff",
+				},
+			})
+	  end
+	},
+	{
+		'folke/which-key.nvim',
+		event = 'VimEnter',
+		opts = {
+			delay = 0,
+			icons = {
+					mappings = vim.g.have_nerd_font,
+				},
+	
+			spec = {
+				{ '<leader>s', group = '[S]earch' },
+				{ '<leader>t', group = '[T]oggle' },
+				{ '<leader>h', group = 'Git [H]unk', mode = { 'n', 'v' } },
+			},
+		},
+	},
+	{ -- Fuzzy Finder (files, lsp, etc)
+		'nvim-telescope/telescope.nvim',
+		event = 'VimEnter',
+		dependencies = {
+			'nvim-lua/plenary.nvim',
+			{ -- If encountering errors, see telescope-fzf-native README for installation instructions
+				'nvim-telescope/telescope-fzf-native.nvim',
+
+				-- `build` is used to run some command when the plugin is installed/updated.
+				-- This is only run then, not every time Neovim starts up.
+				build = 'make',
+
+				-- `cond` is a condition used to determine whether this plugin should be
+				-- installed and loaded.
+				cond = function()
+					return vim.fn.executable 'make' == 1
+				end,
+			},
+			{ 'nvim-telescope/telescope-ui-select.nvim' },
+
+			-- Useful for getting pretty icons, but requires a Nerd Font.
+			{ 'nvim-tree/nvim-web-devicons',            enabled = vim.g.have_nerd_font },
+		},
+		config = function()
+			-- Telescope is a fuzzy finder that comes with a lot of different things that
+			-- it can fuzzy find! It's more than just a "file finder", it can search
+			-- many different aspects of Neovim, your workspace, LSP, and more!
+			--
+			-- The easiest way to use Telescope, is to start by doing something like:
+			--  :Telescope help_tags
+			--
+			-- After running this command, a window will open up and you're able to
+			-- type in the prompt window. You'll see a list of `help_tags` options and
+			-- a corresponding preview of the help.
+			--
+			-- Two important keymaps to use while in Telescope are:
+			--  - Insert mode: <c-/>
+			--  - Normal mode: ?
+			--
+			-- This opens a window that shows you all of the keymaps for the current
+			-- Telescope picker. This is really useful to discover what Telescope can
+			-- do as well as how to actually do it!
+
+			-- [[ Configure Telescope ]]
+			-- See `:help telescope` and `:help telescope.setup()`
+			require('telescope').setup {
+				-- You can put your default mappings / updates / etc. in here
+				--  All the info you're looking for is in `:help telescope.setup()`
+				--
+				-- defaults = {
+				--   mappings = {
+				--     i = { ['<c-enter>'] = 'to_fuzzy_refine' },
+				--   },
+				-- },
+				-- pickers = {}
+				extensions = {
+					['ui-select'] = {
+						require('telescope.themes').get_dropdown(),
+					},
+				},
+				pickers = {
+					colorscheme = {
+						enable_preview = true,
+					},
+				},
+			}
+
+			-- Enable Telescope extensions if they are installed
+			pcall(require('telescope').load_extension, 'fzf')
+			pcall(require('telescope').load_extension, 'ui-select')
+
+			-- See `:help telescope.builtin`
+			local builtin = require 'telescope.builtin'
+			vim.keymap.set('n', '<leader>sh', builtin.help_tags, { desc = '[S]earch [H]elp' })
+			vim.keymap.set('n', '<leader>sk', builtin.keymaps, { desc = '[S]earch [K]eymaps' })
+			vim.keymap.set('n', '<leader>sf', builtin.find_files, { desc = '[S]earch [F]iles' })
+			vim.keymap.set('n', '<leader>ss', builtin.builtin, { desc = '[S]earch [S]elect Telescope' })
+			vim.keymap.set('n', '<leader>sw', builtin.grep_string, { desc = '[S]earch current [W]ord' })
+			vim.keymap.set('n', '<leader>sg', builtin.live_grep, { desc = '[S]earch by [G]rep' })
+			vim.keymap.set('n', '<leader>sd', builtin.diagnostics, { desc = '[S]earch [D]iagnostics' })
+			vim.keymap.set('n', '<leader>sr', builtin.resume, { desc = '[S]earch [R]esume' })
+			vim.keymap.set('n', '<leader>s.', builtin.oldfiles, { desc = '[S]earch Recent Files ("." for repeat)' })
+			vim.keymap.set('n', '<leader><leader>', builtin.buffers, { desc = '[ ] Find existing buffers' })
+
+			-- Slightly advanced example of overriding default behavior and theme
+			vim.keymap.set('n', '<leader>/', function()
+				-- You can pass additional configuration to Telescope to change the theme, layout, etc.
+				builtin.current_buffer_fuzzy_find(require('telescope.themes').get_dropdown {
+					winblend = 10,
+					previewer = false,
+				})
+			end, { desc = '[/] Fuzzily search in current buffer' })
+
+			-- It's also possible to pass additional configuration options.
+			--  See `:help telescope.builtin.live_grep()` for information about particular keys
+			vim.keymap.set('n', '<leader>s/', function()
+				builtin.live_grep {
+					grep_open_files = true,
+					prompt_title = 'Live Grep in Open Files',
+				}
+			end, { desc = '[S]earch [/] in Open Files' })
+
+			-- Shortcut for searching your Neovim configuration files
+			vim.keymap.set('n', '<leader>sn', function()
+				builtin.find_files { cwd = vim.fn.stdpath 'config' }
+			end, { desc = '[S]earch [N]eovim files' })
+		end,
+	},
+	{
+		"neovim/nvim-lspconfig", -- REQUIRED: for native Neovim LSP integration
+	  lazy = false, -- REQUIRED: tell lazy.nvim to start this plugin at startup
+	  dependencies = {
+	    -- main one
+	    { "ms-jpq/coq_nvim", branch = "coq" },
+
+	    -- 9000+ Snippets
+	    { "ms-jpq/coq.artifacts", branch = "artifacts" },
+
+	    -- lua & third party sources -- See https://github.com/ms-jpq/coq.thirdparty
+	    -- Need to **configure separately**
+	    { 'ms-jpq/coq.thirdparty', branch = "3p" }
+	    -- - shell repl
+	    -- - nvim lua api
+	    -- - scientific calculator
+	    -- - comment banner
+	    -- - etc
+	  },
+	  init = function()
+	    vim.g.coq_settings = {
+	      auto_start = 'shut-up', -- if you want to start COQ at startup
+				display = { icons = { mode = 'short' }}
+	      -- Your COQ settings here
+	    }
+	  end,
+	  config = function()
+	    -- Your LSP settings here
+	  end,
+	},
+	{
+	  "mason-org/mason.nvim",
+	  opts = {}
+	},
+	{
+	  "mason-org/mason-lspconfig.nvim",
+	  opts = {},
+	  dependencies = {
+	    { "mason-org/mason.nvim", opts = {} },
+	    "neovim/nvim-lspconfig",
+	  },
+	},
+	{
+	  "folke/lazydev.nvim",
+	  ft = "lua", -- only load on lua files
+	  opts = {
+	    library = {
+	    	-- See the configuration section for more details
+	      -- Load luvit types when the `vim.uv` word is found
+	      { path = "${3rd}/luv/library", words = { "vim%.uv" } },
+	    },
+	  },
+	},
+	{ -- You can easily change to a different colorscheme.
+		-- Change the name of the colorscheme plugin below, and then
+		-- change the command in the config to whatever the name of that colorscheme is.
+		--
+		-- If you want to see what colorschemes are already installed, you can use `:Telescope colorscheme`.
+		'folke/tokyonight.nvim',
+		priority = 1000, -- Make sure to load this before all the other start plugins.
+		config = function()
+			---@diagnostic disable-next-line: missing-fields
+			require('tokyonight').setup {
+				styles = {
+					comments = { italic = false }, -- Disable italics in comments
+				},
+			}
+
+			-- Load the colorscheme here.
+			-- Like many other themes, this one has different styles, and you could load
+			-- any other, such as 'tokyonight-storm', 'tokyonight-moon', or 'tokyonight-day'.
+			vim.cmd.colorscheme 'tokyonight-night'
+		end,
+	},
+})
+--]==]
+--
+
+vim.o.background = 'dark'
+vim.cmd('cd ' .. vim.fn.expand '%:p:h')
